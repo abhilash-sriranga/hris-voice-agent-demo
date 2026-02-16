@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HRIS Lead Qualification Voice Agent (Vapi Demo)</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --card: #121a33;
+        --muted: #8ea0c6;
+        --text: #e9eeff;
+        --good: #22c55e;
+        --warn: #f59e0b;
+        --bad: #ef4444;
+        --line: rgba(255, 255, 255, 0.10);
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        background: radial-gradient(1000px 700px at 20% 0%, #19244a 0%, var(--bg) 50%),
+          radial-gradient(900px 600px at 100% 0%, #2a1b53 0%, var(--bg) 55%);
+        color: var(--text);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 32px auto;
+        padding: 0 16px 40px;
+      }
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 6px 0;
+        letter-spacing: 0.2px;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+        max-width: 720px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+      .card {
+        background: rgba(18, 26, 51, 0.86);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(8px);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      label {
+        font-size: 12px;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 6px;
+      }
+      input {
+        width: 100%;
+        background: rgba(9, 13, 26, 0.7);
+        border: 1px solid var(--line);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        outline: none;
+      }
+      input:focus {
+        border-color: rgba(255,255,255,0.25);
+      }
+      .btn {
+        border: 1px solid var(--line);
+        background: rgba(255,255,255,0.06);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .btn.primary {
+        background: linear-gradient(135deg, rgba(59,130,246,0.85), rgba(168,85,247,0.85));
+        border-color: rgba(255,255,255,0.18);
+      }
+      .btn.danger {
+        background: rgba(239,68,68,0.15);
+        border-color: rgba(239,68,68,0.35);
+      }
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .pill {
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .pill.good { color: var(--good); border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.10); }
+      .pill.warn { color: var(--warn); border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.10); }
+      .pill.bad  { color: var(--bad);  border-color: rgba(239,68,68,0.35);  background: rgba(239,68,68,0.10); }
+
+      .log {
+        height: 260px;
+        overflow: auto;
+        background: rgba(9, 13, 26, 0.55);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+      }
+      .log .t { color: rgba(233, 238, 255, 0.9); }
+      .log .m { color: rgba(142, 160, 198, 0.95); }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .footer {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .kbd {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid var(--line);
+        padding: 2px 6px;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <div>
+          <h1>HRIS Lead Qualification Voice Agent (Vapi) — Demo Site</h1>
+          <div class="sub">
+            Use this page for Step 3 submission: embedded voice agent + lifecycle logging + real-time transcripts.
+            You’ll only need your <span class="kbd">Public API Key</span> and <span class="kbd">Assistant ID</span>.
+          </div>
+        </div>
+        <div class="pill" id="statusPill">Status: Not started</div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="row" style="gap:14px;">
+            <div style="flex: 1 1 260px;">
+              <label>Vapi Public API Key</label>
+              <input id="apiKey" placeholder="pk_..." autocomplete="off" />
+              <div class="hint" style="margin-top:6px;">
+                Public key is safe to use in frontend (don’t paste your private key).
+              </div>
+            </div>
+
+            <div style="flex: 1 1 220px;">
+              <label>Assistant ID</label>
+              <input id="assistantId" placeholder="assistant_..." autocomplete="off" />
+              <div class="hint" style="margin-top:6px;">
+                This must match the HRIS inbound lead qualification assistant.
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:14px;">
+            <button class="btn primary" id="btnStart">Start Voice Call</button>
+            <button class="btn danger" id="btnStop" disabled>Stop</button>
+            <button class="btn" id="btnClear">Clear Logs</button>
+            <button class="btn" id="btnDownload">Download Logs</button>
+          </div>
+
+          <div class="footer">
+            Browser prompts for microphone access. For best results, use Chrome and a headset.
+          </div>
+        </div>
+
+        <div class="card split">
+          <div>
+            <label>Live Transcript</label>
+            <div class="log" id="transcriptLog"></div>
+          </div>
+          <div>
+            <label>Lifecycle + Tool Call Events</label>
+            <div class="log" id="eventLog"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <label>Screenshot Checklist (Step 3)</label>
+        <div class="hint">
+          1) This page showing the widget running + transcript logs<br/>
+          2) Vapi Assistant configuration (prompt + structured outputs + calendar tool enabled)<br/>
+          3) A stored call output (Vapi call log / end-of-call report / your stored JSON)
+        </div>
+      </div>
+    </div>
+
+    <!-- Vapi Web SDK via ESM -->
+    <script type="module">
+      import Vapi from "https://cdn.jsdelivr.net/npm/@vapi-ai/web/+esm";
+
+      const $ = (id) => document.getElementById(id);
+
+      const apiKeyEl = $("apiKey");
+      const assistantIdEl = $("assistantId");
+      const btnStart = $("btnStart");
+      const btnStop = $("btnStop");
+      const btnClear = $("btnClear");
+      const btnDownload = $("btnDownload");
+      const transcriptLog = $("transcriptLog");
+      const eventLog = $("eventLog");
+      const statusPill = $("statusPill");
+
+      /** In-memory logs for easy export */
+      const logs = {
+        transcript: [],
+        events: [],
+      };
+
+      let vapi = null;
+      let callActive = false;
+
+      function setStatus(type, text) {
+        statusPill.className = "pill " + (type || "");
+        statusPill.textContent = text;
+      }
+
+      function ts() {
+        return new Date().toISOString();
+      }
+
+      function appendTranscript(line) {
+        logs.transcript.push(line);
+        transcriptLog.textContent += (transcriptLog.textContent ? "\n" : "") + line;
+        transcriptLog.scrollTop = transcriptLog.scrollHeight;
+      }
+
+      function appendEvent(line) {
+        logs.events.push(line);
+        eventLog.textContent += (eventLog.textContent ? "\n" : "") + line;
+        eventLog.scrollTop = eventLog.scrollHeight;
+      }
+
+      function safeJson(obj) {
+        try { return JSON.stringify(obj, null, 2); }
+        catch { return String(obj); }
+      }
+
+      function ensureClient() {
+        const apiKey = "pk_YOUR_PUBLIC_KEY";
+        const assistantId = "assistant_YOUR_ASSISTANT_ID";
+        if (!apiKey) throw new Error("Missing Public API Key.");
+        if (!vapi) vapi = new Vapi(apiKey);
+        return vapi;
+      }
+
+      function wireEvents(client) {
+        // Only wire once
+        if (client.__wired) return;
+        client.__wired = true;
+
+        // Lifecycle
+        client.on("call-start", () => {
+          callActive = true;
+          btnStart.disabled = true;
+          btnStop.disabled = false;
+          setStatus("good", "Status: In call");
+          appendEvent(`[${ts()}] call-start`);
+        });
+
+        client.on("call-end", () => {
+          callActive = false;
+          btnStart.disabled = false;
+          btnStop.disabled = true;
+          setStatus("warn", "Status: Call ended");
+          appendEvent(`[${ts()}] call-end`);
+        });
+
+        // Speech detection
+        client.on("speech-start", () => appendEvent(`[${ts()}] speech-start (user started speaking)`));
+        client.on("speech-end", () => appendEvent(`[${ts()}] speech-end (user stopped speaking)`));
+
+        // Real-time messages (transcripts + function calls)
+        client.on("message", (message) => {
+          if (message?.type === "transcript") {
+            const line = `[${ts()}] ${message.role}: ${message.transcript}`;
+            appendTranscript(line);
+          } else if (message?.type === "function-call") {
+            appendEvent(`[${ts()}] function-call: ${message.functionCall?.name || "unknown"}\n${safeJson(message.functionCall)}`);
+          } else {
+            // Optional: log other message types if you want
+            // appendEvent(`[${ts()}] message: ${safeJson(message)}`);
+          }
+        });
+
+        // Errors
+        client.on("error", (err) => {
+          setStatus("bad", "Status: Error");
+          appendEvent(`[${ts()}] ERROR\n${safeJson(err)}`);
+          // Reset UI if call died unexpectedly
+          if (callActive) {
+            callActive = false;
+            btnStart.disabled = false;
+            btnStop.disabled = true;
+          }
+        });
+      }
+
+      btnStart.addEventListener("click", async () => {
+        try {
+          const assistantId = assistantIdEl.value.trim();
+          if (!assistantId) throw new Error("Missing Assistant ID.");
+
+          const client = ensureClient();
+          wireEvents(client);
+
+          setStatus("warn", "Status: Connecting…");
+          appendEvent(`[${ts()}] start() requested for assistant: ${assistantId}`);
+
+          // Start the voice conversation
+          await client.start(assistantId); // as per Vapi Web SDK quickstart
+        } catch (e) {
+          setStatus("bad", "Status: Error");
+          appendEvent(`[${ts()}] ERROR (start)\n${safeJson(e?.message || e)}`);
+        }
+      });
+
+      btnStop.addEventListener("click", async () => {
+        try {
+          if (!vapi) return;
+          appendEvent(`[${ts()}] stop() requested`);
+          await vapi.stop();
+        } catch (e) {
+          setStatus("bad", "Status: Error");
+          appendEvent(`[${ts()}] ERROR (stop)\n${safeJson(e?.message || e)}`);
+        }
+      });
+
+      btnClear.addEventListener("click", () => {
+        logs.transcript = [];
+        logs.events = [];
+        transcriptLog.textContent = "";
+        eventLog.textContent = "";
+        setStatus("", "Status: Not started");
+      });
+
+      btnDownload.addEventListener("click", () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          transcript: logs.transcript,
+          events: logs.events,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "vapi-demo-logs.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    </script>
+  </body>
+</html>
